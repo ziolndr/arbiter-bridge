@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARBITER · Bridge Intent Router</title>
+<meta name="description" content="Semantic pre-routing for cross-chain bridge execution." />
+<style>
+:root{
+  --desk:#000000;
+  --desktop-noise:rgba(255,255,255,.018);
+  --window:#eeeeea;
+  --window2:#d6d6cf;
+  --ink:#050505;
+  --muted:#565656;
+  --line:#050505;
+  --line2:#8c8c86;
+  --invert:#f4f4ee;
+  --accent:#7f94b5;
+  --blue:#8fa8cf;
+  --shadow:rgba(255,255,255,.16);
+  --mono:Monaco,"Courier New",ui-monospace,monospace;
+  --sys:Geneva,"Helvetica Neue",Arial,system-ui,sans-serif;
+}
+html[data-theme="light"]{
+  --desk:#ffffff;
+  --desktop-noise:rgba(0,0,0,.012);
+  --window:#fbfbf7;
+  --window2:#e4e4df;
+  --ink:#000;
+  --muted:#4b4b48;
+  --line:#000;
+  --line2:#777;
+  --invert:#fff;
+  --accent:#365f93;
+  --blue:#365f93;
+  --shadow:rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--sys);min-height:100vh;letter-spacing:-.01em}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:transparent;z-index:-1}
+button,textarea,input{font:inherit} a{color:inherit;text-decoration:none}
+.menu-bar{height:28px;background:var(--window);border-bottom:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:var(--sys);font-size:13px;position:sticky;top:0;z-index:80;box-shadow:0 1px 0 var(--shadow)}
+.menu-left,.menu-right{display:flex;align-items:center;gap:18px}
+.apple-dot{width:12px;height:12px;border:2px solid var(--line);background:var(--desk);display:inline-block;box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--invert) 35%,transparent)}
+.word{font-weight:700;letter-spacing:.02em}.menu-item{color:var(--ink)}.brand-word{border-bottom:1px solid var(--ink);padding-bottom:1px}.menu-button{appearance:none;border:0;background:transparent;padding:0;margin:0;font-family:var(--sys);font-size:13px;cursor:pointer}.menu-button:hover{background:var(--ink);color:var(--window);outline:2px solid var(--ink)}.menu-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme{height:20px;border:2px solid var(--line);background:var(--window);color:var(--ink);font-size:11px;padding:0 8px;cursor:pointer;box-shadow:2px 2px 0 var(--line);font-family:var(--mono)}
+.shell{max-width:1180px;margin:0 auto;padding:42px 18px 80px}
+.window{background:var(--window);border:2px solid var(--line);box-shadow:10px 10px 0 rgba(0,0,0,.55);margin-bottom:34px}
+.titlebar{height:28px;border-bottom:2px solid var(--line);display:grid;grid-template-columns:32px 1fr 32px;align-items:center;background:repeating-linear-gradient(to bottom,var(--window2) 0 2px,var(--window) 2px 4px)}
+.closebox{width:14px;height:14px;border:2px solid var(--line);background:var(--window);margin-left:8px}
+.title{justify-self:center;background:var(--window);padding:0 10px;font-size:13px;font-weight:700;line-height:18px;letter-spacing:.01em}
+.zoom{width:14px;height:14px;border:2px solid var(--line);background:var(--window);margin-right:8px;justify-self:end}
+.hero-body{padding:54px 42px 30px}
+.kicker{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:28px}
+.h1{font-family:var(--sys);font-size:clamp(38px,6vw,82px);line-height:.96;font-weight:600;letter-spacing:-.045em;margin:0;max-width:970px}
+.h1 span{display:block;color:inherit;font-weight:600;letter-spacing:-.045em}
+.device-label{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--window2);padding:6px 10px;margin:0 0 24px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+.device-label:before{content:"";width:8px;height:8px;background:var(--blue);border:1px solid var(--line);display:inline-block}
+.hero-copy{max-width:760px;font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--muted);margin:28px 0 0}
+.hero-meta{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--line);margin-top:44px;background:var(--window2)}
+.meta-cell{padding:14px 16px;border-right:2px solid var(--line);min-height:70px;background:var(--window)}.meta-cell:last-child{border-right:0}
+.meta-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}.meta-value{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:700}
+.section-body{padding:30px}
+.section-title{font-size:clamp(28px,4vw,58px);line-height:.98;letter-spacing:-.045em;margin:0 0 18px;font-weight:700}
+.section-copy{font-family:var(--mono);font-size:13px;line-height:1.72;color:var(--muted);max-width:820px}
+.router-window{background:#080808;color:#f2f2ea;border-color:#f2f2ea;box-shadow:10px 10px 0 rgba(255,255,255,.08)}
+.router-window .titlebar{border-bottom-color:#f2f2ea;background:repeating-linear-gradient(to bottom,#1c1c1c 0 2px,#080808 2px 4px)}
+.router-window .title{background:#080808;color:#f2f2ea}.router-window .closebox,.router-window .zoom{border-color:#f2f2ea;background:#080808}
+.router-window .kicker,.router-window .section-copy,.panel-label{color:#a0a099}
+.demo-grid{display:grid;grid-template-columns:.92fr 1.08fr;border-top:2px solid #f2f2ea;margin-top:28px}
+.intent-panel{border-right:2px solid #f2f2ea;padding:24px;display:flex;flex-direction:column;gap:14px}
+.panel-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+textarea{width:100%;min-height:170px;resize:vertical;background:#050505;color:#f7f7ef;border:2px solid #f2f2ea;padding:14px;font-family:var(--mono);font-size:13px;line-height:1.55;outline:none;border-radius:0;box-shadow:inset 2px 2px 0 #2c2c2c}
+textarea:focus{border-color:var(--blue)}textarea::placeholder{color:#777}
+.action-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.primary,.ghost{height:30px;border:2px solid #f2f2ea;background:#f2f2ea;color:#050505;font-family:var(--mono);font-size:11px;padding:0 13px;cursor:pointer;box-shadow:3px 3px 0 #555;text-transform:uppercase}
+.ghost{background:#080808;color:#f2f2ea;box-shadow:3px 3px 0 #2a2a2a}.primary:disabled{opacity:.55;cursor:wait}
+.examples{display:grid;gap:7px;margin-top:2px}.ex{border:1px solid #525252;background:#0d0d0d;color:#c6c6be;padding:9px 10px;text-align:left;font-family:var(--mono);font-size:11px;line-height:1.42;cursor:pointer}.ex:hover{border-color:#f2f2ea;color:#fff}
+.result-panel{display:flex;flex-direction:column;min-width:0}.winner-strip{display:grid;grid-template-columns:1.3fr .6fr .6fr .6fr;border-bottom:2px solid #f2f2ea}
+.winner-cell{padding:14px;border-right:2px solid #f2f2ea}.winner-cell:last-child{border-right:0}.winner-cell .l{font-family:var(--mono);font-size:10px;color:#a0a099;text-transform:uppercase;margin-bottom:8px}.winner-cell .v{font-family:var(--mono);font-size:18px;color:#fff}#winner{font-size:22px;letter-spacing:-.03em}
+.rank-list{max-height:520px;overflow:auto}.row{display:grid;grid-template-columns:46px 1fr 82px;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid #333;font-family:var(--mono)}.row-num{font-size:11px;color:#888}.row-name{font-size:13px;color:#fff}.row-cat{font-size:10px;color:#9a9a93;margin-top:4px}.row-score{font-size:12px;color:#f2f2ea;text-align:right}
+.quick{display:grid;grid-template-columns:.92fr 1.08fr;border:2px solid var(--line);margin-top:26px;background:var(--window)}.quick-left{padding:24px;border-right:2px solid var(--line)}.quick-steps{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:2px solid var(--line);border-left:2px solid var(--line);margin-top:22px}.quick-step{border-right:2px solid var(--line);border-bottom:2px solid var(--line);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--muted);min-height:150px}.num{width:25px;height:25px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;background:var(--window2);font-size:11px;margin-bottom:12px}.quick-step strong{display:block;color:var(--ink);font-family:var(--sys);font-size:14px;margin-bottom:7px}
+.code-panel{background:#080808;color:#f2f2ea;border-left:0}.code-head{display:flex;justify-content:space-between;border-bottom:2px solid #f2f2ea;padding:9px 12px;font-family:var(--mono);font-size:11px;color:#aaa}pre{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11px;line-height:1.6;overflow:auto}.code-panel pre{padding:16px;max-height:420px}
+.catalog{border:2px solid var(--line);margin-top:24px;background:var(--window)}.route-card{display:grid;grid-template-columns:110px 1fr 220px;gap:16px;align-items:center;border-bottom:2px solid var(--line);padding:12px 14px;min-height:54px}.route-card:last-child{border-bottom:0}.route-code{font-family:var(--mono);font-size:11px;color:var(--muted)}.route-name{font-size:20px;font-weight:700;letter-spacing:-.03em}.route-cat{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;text-align:right}
+.footer{max-width:1180px;margin:0 auto 34px;color:#aaa;font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between;padding:0 18px}
+@media(max-width:900px){.menu-left{gap:10px}.menu-item:nth-child(n+4){display:none}.shell{padding:24px 12px 60px}.hero-body{padding:38px 22px 24px}.hero-meta{grid-template-columns:1fr 1fr}.demo-grid,.quick{grid-template-columns:1fr}.intent-panel,.quick-left{border-right:0;border-bottom:2px solid var(--line)}.router-window .intent-panel{border-bottom-color:#f2f2ea}.winner-strip{grid-template-columns:1fr 1fr}.route-card{grid-template-columns:1fr;gap:5px}.route-cat{text-align:left}}
+@media(max-width:560px){.h1{font-size:42px}.hero-meta,.quick-steps,.winner-strip{grid-template-columns:1fr}.meta-cell{border-right:0;border-bottom:2px solid var(--line)}.meta-cell:last-child{border-bottom:0}.row{grid-template-columns:32px 1fr 64px;padding:10px}.footer{display:grid;gap:8px}}
+</style>
+</head>
+<body>
+<div class="menu-bar"><div class="menu-left"><span class="word brand-word">ARBITER</span><button class="menu-item menu-button" type="button" data-scroll="#demo">Route</button><button class="menu-item menu-button" type="button" data-scroll="#quickstart">Quickstart</button><button class="menu-item menu-button" type="button" data-scroll="#catalog">Catalog</button><button class="menu-item menu-button" type="button" data-action="copy-api">Copy API</button></div><div class="menu-right"><span class="menu-item">26MB · CPU-only</span><button class="theme" id="themeToggle" type="button">light</button></div></div>
+<div class="shell">
+  <section class="window hero-window">
+    <div class="titlebar"><span class="closebox"></span><span class="title">Bridge Routing Device</span><span class="zoom"></span></div>
+    <div class="hero-body">
+      <div class="kicker">semantic control plane / cross-chain execution</div>
+      <div class="device-label">bridge routing device</div>
+      <h1 class="h1">Cross-chain routing control <span>for intent-native settlement.</span></h1>
+      <p class="hero-copy">A compact routing device for cross-chain movement. It reads transfer intent, identifies the bridge primitive, and hands execution to the right quote layer.</p>
+      <div class="hero-meta"><div class="meta-cell"><div class="meta-label">engine</div><div class="meta-value">&lt;1ms</div></div><div class="meta-cell"><div class="meta-label">footprint</div><div class="meta-value">26MB</div></div><div class="meta-cell"><div class="meta-label">routes</div><div class="meta-value">60</div></div><div class="meta-cell"><div class="meta-label">mode</div><div class="meta-value">compare-only</div></div></div>
+    </div>
+  </section>
+  <section class="window router-window" id="demo">
+    <div class="titlebar"><span class="closebox"></span><span class="title">Live Router</span><span class="zoom"></span></div>
+    <div class="section-body"><div class="kicker">state the transfer</div><h2 class="section-title">Natural language in. Route class out.</h2><p class="section-copy">Use ARBITER as the pre-routing layer above bridge aggregators and quote APIs. It determines the meaning of the transfer before execution infrastructure prices the path.</p></div>
+    <div class="demo-grid"><div class="intent-panel"><div class="panel-label">intent</div><textarea id="intent" placeholder="Move 250k USDC from Arbitrum to Base. Prefer native USDC. Avoid wrapped assets. Speed matters, but not at the expense of bridge risk."></textarea><div class="action-row"><button class="primary" id="routeBtn">route</button><button class="ghost" id="copyBtn">copy curl</button><span class="panel-label" id="meta">standby</span></div><div class="examples" id="examples"></div></div><div class="result-panel"><div class="winner-strip"><div class="winner-cell"><div class="l">selected route</div><div class="v" id="winner">—</div></div><div class="winner-cell"><div class="l">score</div><div class="v" id="score">—</div></div><div class="winner-cell"><div class="l">gap</div><div class="v" id="gap">—</div></div><div class="winner-cell"><div class="l">latency</div><div class="v" id="latency">—</div></div></div><div class="rank-list" id="rankList"></div></div></div>
+  </section>
+  <section class="window" id="quickstart">
+    <div class="titlebar"><span class="closebox"></span><span class="title">Quickstart</span><span class="zoom"></span></div>
+    <div class="section-body"><div class="kicker">integration</div><h2 class="section-title">Install the routing layer.</h2><p class="section-copy">ARBITER does not replace quote providers. It converts user language into a route class, then your application calls LI.FI, Socket, Across, CCTP, or another execution layer with the right constraints.</p><div class="quick"><div class="quick-left"><h3 class="section-title" style="font-size:clamp(24px,3vw,44px);margin-bottom:0">intent → class → quote → execute</h3><div class="quick-steps"><div class="quick-step"><div class="num">01</div><div><strong>Collect intent</strong>Ask for asset, origin, destination, speed, risk posture, and asset-purity preference.</div></div><div class="quick-step"><div class="num">02</div><div><strong>Call ARBITER</strong>Send the intent plus bridge route candidates to /compare.</div></div><div class="quick-step"><div class="num">03</div><div><strong>Map route class</strong>Map CCTP, Across, LI.FI, Socket, canonical, risk screen, or recovery into provider constraints.</div></div><div class="quick-step"><div class="num">04</div><div><strong>Quote and execute</strong>Use the selected route class to call live quote APIs and submit the transaction.</div></div></div></div><div class="code-panel"><div class="code-head"><span>request</span><span>/public/compare</span></div><pre id="curlBlock"></pre></div></div></div>
+  </section>
+  <section class="window" id="catalog">
+    <div class="titlebar"><span class="closebox"></span><span class="title">Route Catalog</span><span class="zoom"></span></div>
+    <div class="section-body"><div class="kicker">directory</div><h2 class="section-title">Bridge primitive directory.</h2><p class="section-copy">Aggregators, canonical rollup bridges, native stablecoin burn/mint, fast liquidity networks, cross-chain messaging, native BTC paths, risk controls, and post-transfer operations.</p><div class="catalog" id="catalogGrid"></div></div>
+  </section>
+</div>
+<footer class="footer"><span>ARBITER Bridge Routing Device</span><span>semantic pre-routing for cross-chain execution</span></footer>
+<script>
+(function(){
+ const root=document.documentElement;let saved=null;try{saved=localStorage.getItem('arbiter-bridge-theme-mac')}catch(e){}
+ root.dataset.theme=saved||'dark';
+ window.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('themeToggle');const sync=()=>{b.textContent=root.dataset.theme==='dark'?'light':'dark'};sync();b.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('arbiter-bridge-theme-mac',root.dataset.theme)}catch(e){}sync();};});
+})();
+
+function setupMenuButtons(){
+  document.querySelectorAll('.menu-button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const target=btn.getAttribute('data-scroll');
+      const action=btn.getAttribute('data-action');
+      if(target){
+        const el=document.querySelector(target);
+        if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+      if(action==='copy-api'){
+        const text='https://api.arbiter.traut.ai/public/compare';
+        try{
+          navigator.clipboard.writeText(text);
+          const original=btn.textContent;
+          btn.textContent='Copied';
+          setTimeout(()=>btn.textContent=original,900);
+        }catch(e){}
+      }
+    });
+  });
+}
+
+const API='https://api.arbiter.traut.ai/public/compare';
+const DESTINATIONS = [
+  {
+    "id": 0,
+    "code": "ACROSS",
+    "name": "Across",
+    "category": "Fast Liquidity Bridge",
+    "candidate": "Bridge route: Across intent based liquidity bridge for fast rollup to rollup transfer, optimistic relay, UMA optimistic verification, low fee stablecoin movement, intent fillers, refund protection, and high quality execution across Ethereum L2 networks."
+  },
+  {
+    "id": 1,
+    "code": "STG",
+    "name": "Stargate",
+    "category": "Omnichain Liquidity",
+    "candidate": "Bridge route: Stargate omnichain liquidity bridge for native asset pools, LayerZero messaging, stablecoin transfer, source chain lock and destination chain release, unified liquidity, and DeFi composability across many EVM chains."
+  },
+  {
+    "id": 2,
+    "code": "CCTP",
+    "name": "Circle CCTP",
+    "category": "Native USDC Burn/Mint",
+    "candidate": "Bridge route: Circle CCTP native USDC burn and mint transfer for canonical stablecoin movement, low bridge custody risk, institutional settlement, source chain burn, destination chain mint, and regulated issuer attestation."
+  },
+  {
+    "id": 3,
+    "code": "CCTPV2",
+    "name": "CCTP Fast Transfer",
+    "category": "Fast USDC Settlement",
+    "candidate": "Bridge route: CCTP fast transfer path for native USDC movement with faster attestation, stablecoin payment flow, lower wrapped asset risk, settlement clarity, and cross chain USDC mobility."
+  },
+  {
+    "id": 4,
+    "code": "LIFI",
+    "name": "LI.FI",
+    "category": "Bridge Aggregator",
+    "candidate": "Bridge route: LI.FI aggregator for multi bridge quote discovery, DEX plus bridge routing, chain abstraction, route fallback, fee comparison, slippage control, and wallet embedded cross chain execution."
+  },
+  {
+    "id": 5,
+    "code": "SOCKET",
+    "name": "Socket / Bungee",
+    "category": "Bridge Aggregator",
+    "candidate": "Bridge route: Socket Bungee aggregator for cross chain token movement, bridge comparison, gas and route optimization, transaction simulation, intent style transfer, and app embedded bridging UX."
+  },
+  {
+    "id": 6,
+    "code": "SQUID",
+    "name": "Squid Router",
+    "category": "Cross-chain Swap",
+    "candidate": "Bridge route: Squid cross chain swap route using Axelar messaging, source token swap, destination token delivery, Cosmos and EVM reach, one click UX, and application level cross chain exchange."
+  },
+  {
+    "id": 7,
+    "code": "RANGO",
+    "name": "Rango Exchange",
+    "category": "Multi-chain Aggregator",
+    "candidate": "Bridge route: Rango multi chain aggregator for EVM, Cosmos, Solana, UTXO adjacent routing, bridge and DEX composition, best path search, wallet coverage, and broad token transfer execution."
+  },
+  {
+    "id": 8,
+    "code": "DEBR",
+    "name": "deBridge DLN",
+    "category": "Cross-chain Intent",
+    "candidate": "Bridge route: deBridge DLN intent transfer for order based cross chain settlement, solver fulfilled liquidity, fast delivery, no pooled bridge dependency, source chain order creation, and destination chain execution."
+  },
+  {
+    "id": 9,
+    "code": "RELAY",
+    "name": "Relay.link",
+    "category": "Fast Bridge UX",
+    "candidate": "Bridge route: Relay fast bridge and relay execution for user friendly transfers, chain abstraction, one click bridging, small to medium value moves, app onboarding, and destination chain gas support."
+  },
+  {
+    "id": 10,
+    "code": "JUMPER",
+    "name": "Jumper",
+    "category": "LI.FI Frontend",
+    "candidate": "Bridge route: Jumper consumer bridge front end for LI.FI powered routes, wallet friendly cross chain movement, route comparison, cost estimation, destination swaps, and user oriented bridge UX."
+  },
+  {
+    "id": 11,
+    "code": "HOP",
+    "name": "Hop Protocol",
+    "category": "Rollup Liquidity",
+    "candidate": "Bridge route: Hop protocol liquidity bridge for Ethereum rollups, bonder liquidity, hToken accounting, fast withdrawals, stablecoin transfer, and L2 to L2 movement."
+  },
+  {
+    "id": 12,
+    "code": "SYN",
+    "name": "Synapse",
+    "category": "Liquidity Bridge",
+    "candidate": "Bridge route: Synapse liquidity bridge for stablecoins and general tokens, AMM backed cross chain transfer, bridge liquidity pools, messaging, and DeFi route composition across EVM chains."
+  },
+  {
+    "id": 13,
+    "code": "CELER",
+    "name": "Celer cBridge",
+    "category": "Fast Liquidity Bridge",
+    "candidate": "Bridge route: Celer cBridge for liquidity based token transfer, state guardian network, fast EVM and non EVM bridging, route liquidity, fee comparison, and application embedded transfer."
+  },
+  {
+    "id": 14,
+    "code": "CONNEXT",
+    "name": "Connext / Everclear",
+    "category": "Intent Settlement",
+    "candidate": "Bridge route: Connext Everclear intent clearing for cross chain settlement, solver netting, canonical asset reconciliation, minimized bridge liquidity fragmentation, and institutional cross domain execution."
+  },
+  {
+    "id": 15,
+    "code": "ROUTER",
+    "name": "Router Protocol",
+    "category": "Omnichain Router",
+    "candidate": "Bridge route: Router Protocol for cross chain message and value transfer, chain abstraction, DEX plus bridge execution, middleware routing, and application level multichain flows."
+  },
+  {
+    "id": 16,
+    "code": "SYMB",
+    "name": "Symbiosis",
+    "category": "Cross-chain DEX",
+    "candidate": "Bridge route: Symbiosis cross chain DEX for token swap plus bridge composition, EVM and non EVM coverage, stable routing, destination token delivery, and retail bridging UX."
+  },
+  {
+    "id": 17,
+    "code": "MESON",
+    "name": "Meson",
+    "category": "Stablecoin Bridge",
+    "candidate": "Bridge route: Meson stablecoin bridge for fast low cost stable asset movement, swap based transfer, maker liquidity, USDC USDT routing, and cross chain payment flows."
+  },
+  {
+    "id": 18,
+    "code": "ORBIT",
+    "name": "Orbiter Finance",
+    "category": "L2 Bridge",
+    "candidate": "Bridge route: Orbiter Finance for fast low cost rollup transfers, maker based liquidity, Ethereum L2 movement, small value bridge UX, and destination chain delivery."
+  },
+  {
+    "id": 19,
+    "code": "RHINO",
+    "name": "Rhino.fi",
+    "category": "Layer2 Bridge",
+    "candidate": "Bridge route: Rhino.fi bridge for L2 onboarding, Starknet and EVM rollup transfer, wallet friendly deposits, trading and bridge integration, and retail cross rollup movement."
+  },
+  {
+    "id": 20,
+    "code": "MAYAN",
+    "name": "Mayan Finance",
+    "category": "Solana Bridge",
+    "candidate": "Bridge route: Mayan Finance for Solana to EVM and EVM to Solana swap transfer, Wormhole settlement, auction style execution, destination asset delivery, and cross ecosystem liquidity."
+  },
+  {
+    "id": 21,
+    "code": "ALLBR",
+    "name": "Allbridge Core",
+    "category": "Stable Bridge",
+    "candidate": "Bridge route: Allbridge Core for stablecoin bridge movement across EVM and non EVM chains, liquidity pools, Solana support, low fee transfer, and payment oriented stablecoin routing."
+  },
+  {
+    "id": 22,
+    "code": "WORM",
+    "name": "Wormhole Token Bridge",
+    "category": "General Token Bridge",
+    "candidate": "Bridge route: Wormhole token bridge for guardian based messaging, wrapped asset transfer, Solana and EVM coverage, Portal style bridge UX, and broad ecosystem interoperability."
+  },
+  {
+    "id": 23,
+    "code": "WHMSG",
+    "name": "Wormhole Messaging",
+    "category": "Cross-chain Messaging",
+    "candidate": "Bridge route: Wormhole messaging for arbitrary cross chain messages, application state transfer, token bridge composition, governance messages, and multichain protocol communication."
+  },
+  {
+    "id": 24,
+    "code": "CCIP",
+    "name": "Chainlink CCIP",
+    "category": "Secure Messaging",
+    "candidate": "Bridge route: Chainlink CCIP for cross chain messaging and token transfer, risk management network, programmable token transfer, enterprise security posture, and Chainlink oracle ecosystem integration."
+  },
+  {
+    "id": 25,
+    "code": "LZ",
+    "name": "LayerZero",
+    "category": "Omnichain Messaging",
+    "candidate": "Bridge route: LayerZero omnichain messaging for endpoint based app communication, OFT token movement, cross chain dApps, executor and DVN verification, and custom security configuration."
+  },
+  {
+    "id": 26,
+    "code": "HYPER",
+    "name": "Hyperlane",
+    "category": "Permissionless Messaging",
+    "candidate": "Bridge route: Hyperlane permissionless interoperability for mailbox messaging, modular security, interchain accounts, app chain connection, and sovereign chain to chain communication."
+  },
+  {
+    "id": 27,
+    "code": "AXL",
+    "name": "Axelar GMP",
+    "category": "General Message Passing",
+    "candidate": "Bridge route: Axelar general message passing for EVM and Cosmos interoperability, validator network, Squid routing, cross chain contract calls, and token transfer with message execution."
+  },
+  {
+    "id": 28,
+    "code": "IBC",
+    "name": "Cosmos IBC",
+    "category": "Trust-minimized Interchain",
+    "candidate": "Bridge route: Cosmos IBC for light client verified interchain transfer, channel and packet model, Cosmos app chain liquidity, sovereign chain communication, and trust minimized messaging."
+  },
+  {
+    "id": 29,
+    "code": "IBCX",
+    "name": "IBC Eureka",
+    "category": "Ethereum IBC Path",
+    "candidate": "Bridge route: IBC Eureka style path for IBC connected Ethereum and rollup interoperability, light client aligned settlement, app chain connectivity, and trust minimized cross ecosystem transfer."
+  },
+  {
+    "id": 30,
+    "code": "CANON",
+    "name": "Canonical Rollup Bridge",
+    "category": "Native Rollup Bridge",
+    "candidate": "Bridge route: canonical rollup bridge for official L1 to L2 deposit and withdrawal, native settlement, highest trust alignment, slower withdrawal finality, and rollup security inheritance."
+  },
+  {
+    "id": 31,
+    "code": "ARB_BR",
+    "name": "Arbitrum Bridge",
+    "category": "Canonical Rollup Bridge",
+    "candidate": "Bridge route: Arbitrum canonical bridge for Ethereum to Arbitrum deposits and withdrawals, delayed fraud proof exit, native asset accounting, and official rollup settlement path."
+  },
+  {
+    "id": 32,
+    "code": "OP_BR",
+    "name": "Optimism Bridge",
+    "category": "Canonical Rollup Bridge",
+    "candidate": "Bridge route: Optimism canonical bridge for Ethereum to OP Mainnet transfer, official rollup deposit, withdrawal challenge window, native rollup settlement, and OP Stack compatibility."
+  },
+  {
+    "id": 33,
+    "code": "BASE_BR",
+    "name": "Base Bridge",
+    "category": "Canonical Rollup Bridge",
+    "candidate": "Bridge route: Base canonical bridge for Ethereum to Base deposit and withdrawal, Coinbase aligned rollup access, official L2 settlement, slower withdrawal path, and high trust native route."
+  },
+  {
+    "id": 34,
+    "code": "ZKS_BR",
+    "name": "zkSync Bridge",
+    "category": "ZK Rollup Bridge",
+    "candidate": "Bridge route: zkSync canonical bridge for Ethereum to zkSync Era transfer, validity proof settlement, ZK rollup withdrawals, native asset bridge, and account abstraction friendly onboarding."
+  },
+  {
+    "id": 35,
+    "code": "STARK_BR",
+    "name": "StarkGate",
+    "category": "Starknet Bridge",
+    "candidate": "Bridge route: StarkGate canonical bridge for Ethereum to Starknet transfer, Cairo ecosystem access, validity proof settlement, ETH and ERC20 deposits, and official Starknet liquidity onboarding."
+  },
+  {
+    "id": 36,
+    "code": "LINEA_BR",
+    "name": "Linea Bridge",
+    "category": "ZK EVM Bridge",
+    "candidate": "Bridge route: Linea canonical bridge for Ethereum to Linea transfer, Consensys aligned ZK EVM access, official asset settlement, and L2 onboarding for EVM contracts."
+  },
+  {
+    "id": 37,
+    "code": "SCROLL_BR",
+    "name": "Scroll Bridge",
+    "category": "ZK EVM Bridge",
+    "candidate": "Bridge route: Scroll canonical bridge for Ethereum to Scroll transfer, ZK EVM rollup settlement, official deposit and withdrawal, and Ethereum equivalent application access."
+  },
+  {
+    "id": 38,
+    "code": "BLAST_BR",
+    "name": "Blast Bridge",
+    "category": "Yield Rollup Bridge",
+    "candidate": "Bridge route: Blast bridge for Ethereum and stablecoin transfer into yield bearing L2 environment, official rollup onboarding, native yield mechanics, and app liquidity access."
+  },
+  {
+    "id": 39,
+    "code": "POLY_BR",
+    "name": "Polygon PoS Bridge",
+    "category": "Sidechain Bridge",
+    "candidate": "Bridge route: Polygon PoS bridge for Ethereum to Polygon asset movement, validator sidechain bridge, low fee retail applications, and high volume EVM transaction access."
+  },
+  {
+    "id": 40,
+    "code": "AVAX_BR",
+    "name": "Avalanche Bridge",
+    "category": "Chain Bridge",
+    "candidate": "Bridge route: Avalanche bridge for Ethereum to Avalanche C Chain transfer, EVM DeFi access, AVAX ecosystem liquidity, wrapped asset movement, and high throughput chain onboarding."
+  },
+  {
+    "id": 41,
+    "code": "BNB_BR",
+    "name": "BNB Chain Bridge",
+    "category": "Chain Bridge",
+    "candidate": "Bridge route: BNB Chain bridge for EVM token movement into BNB Chain, low fee retail DeFi, exchange adjacent liquidity, and broad consumer chain access."
+  },
+  {
+    "id": 42,
+    "code": "THOR",
+    "name": "THORChain",
+    "category": "Native Asset Swap",
+    "candidate": "Bridge route: THORChain native cross chain swap for BTC ETH and major assets, liquidity pool settlement, no wrapped asset custody, inbound outbound vaults, and cross chain DEX execution."
+  },
+  {
+    "id": 43,
+    "code": "CHAINFLIP",
+    "name": "Chainflip",
+    "category": "Native Cross-chain DEX",
+    "candidate": "Bridge route: Chainflip native asset cross chain DEX for BTC ETH stablecoin swaps, threshold signature vaults, liquidity auctions, no wrapped bridge token dependency, and direct asset settlement."
+  },
+  {
+    "id": 44,
+    "code": "MAYA",
+    "name": "MAYA Protocol",
+    "category": "Native Cross-chain DEX",
+    "candidate": "Bridge route: MAYA Protocol native cross chain liquidity for BTC ETH and other assets, vault based settlement, THORChain style swaps, and non custodial cross ecosystem liquidity."
+  },
+  {
+    "id": 45,
+    "code": "BTC_LN",
+    "name": "Lightning Route",
+    "category": "Bitcoin Payments",
+    "candidate": "Bridge route: Lightning network for Bitcoin payment channels, instant low value BTC transfer, invoice routing, liquidity channels, and payment oriented off chain settlement."
+  },
+  {
+    "id": 46,
+    "code": "WBTC",
+    "name": "WBTC Custody Bridge",
+    "category": "Wrapped BTC",
+    "candidate": "Bridge route: WBTC custodial Bitcoin to Ethereum bridge for ERC20 BTC liquidity, merchant custody model, DeFi collateral use, centralized mint burn, and institutional wrapped asset access."
+  },
+  {
+    "id": 47,
+    "code": "TBTC",
+    "name": "tBTC / Threshold",
+    "category": "Decentralized BTC Bridge",
+    "candidate": "Bridge route: tBTC decentralized Bitcoin bridge for threshold signer custody, ERC20 BTC access, DeFi collateral, reduced centralized custody dependence, and BTC to Ethereum transfer."
+  },
+  {
+    "id": 48,
+    "code": "ATOMIC",
+    "name": "Atomic Swap",
+    "category": "HTLC Route",
+    "candidate": "Bridge route: atomic swap HTLC flow for direct peer to peer cross chain exchange, hash time locked contracts, no bridge pool custody, slower UX, and trust minimized bilateral settlement."
+  },
+  {
+    "id": 49,
+    "code": "ESCROW",
+    "name": "Escrow Bridge",
+    "category": "Custody-Assisted Route",
+    "candidate": "Bridge route: escrow assisted bridge for controlled asset release, compliance review, multisig custody, institutional workflow, manual exception handling, and higher trust assumption transfer."
+  },
+  {
+    "id": 50,
+    "code": "FAST",
+    "name": "Fast Bridge Route",
+    "category": "Speed Optimized",
+    "candidate": "Bridge route: fast bridge path for immediate destination liquidity, relayer or solver fulfillment, higher liquidity provider dependence, small to medium value transfer, and user speed priority."
+  },
+  {
+    "id": 51,
+    "code": "SAFE",
+    "name": "Safe Bridge Route",
+    "category": "Security Optimized",
+    "candidate": "Bridge route: safe bridge path for high value transfer, canonical settlement preference, lower trust surface, slower finality tolerance, official contracts, and minimized bridge exploit exposure."
+  },
+  {
+    "id": 52,
+    "code": "CHEAP",
+    "name": "Low Fee Bridge Route",
+    "category": "Cost Optimized",
+    "candidate": "Bridge route: low fee bridge path for cost sensitive transfer, slower delivery tolerance, low slippage, inexpensive chains, route aggregation, and small value movement."
+  },
+  {
+    "id": 53,
+    "code": "LARGE",
+    "name": "Institutional Bridge Route",
+    "category": "Large Transfer",
+    "candidate": "Bridge route: institutional bridge path for large notional transfer, liquidity depth, custody policy, slippage minimization, route splitting, counterparty risk review, and settlement audit trail."
+  },
+  {
+    "id": 54,
+    "code": "REBAL",
+    "name": "Treasury Rebalance",
+    "category": "Treasury Bridge",
+    "candidate": "Bridge route: treasury rebalance path for DAO or fund assets across chains, multisig approval, stablecoin inventory movement, canonical routes, reporting, and operational risk control."
+  },
+  {
+    "id": 55,
+    "code": "GAS",
+    "name": "Gas Refill Route",
+    "category": "Destination Gas",
+    "candidate": "Bridge route: destination gas refill for moving enough native token to pay transaction fees, wallet onboarding, micro transfer, relayer support, and user recovery on a new chain."
+  },
+  {
+    "id": 56,
+    "code": "NFTBR",
+    "name": "NFT Bridge",
+    "category": "NFT Transfer",
+    "candidate": "Bridge route: NFT bridge for moving non fungible assets across chains, lock mint or burn mint semantics, collection metadata preservation, gaming assets, and marketplace migration."
+  },
+  {
+    "id": 57,
+    "code": "RISK",
+    "name": "Bridge Risk Screen",
+    "category": "Risk Control",
+    "candidate": "Bridge route: bridge risk screening for exploit history, trust assumptions, validator set, multisig control, audit record, TVL exposure, message verification, and route safety assessment."
+  },
+  {
+    "id": 58,
+    "code": "INSURE",
+    "name": "Bridge Insurance",
+    "category": "Risk Hedge",
+    "candidate": "Bridge route: bridge insurance coverage for transfer protection, smart contract exploit risk, delayed settlement risk, claim path, coverage premium, and large transfer risk mitigation."
+  },
+  {
+    "id": 59,
+    "code": "MONITOR",
+    "name": "Bridge Monitor",
+    "category": "Post-transfer Ops",
+    "candidate": "Bridge route: bridge transaction monitoring for source confirmation, relay status, destination execution, stuck transfer recovery, support escalation, and settlement observability."
+  }
+];
+const CANDIDATES=DESTINATIONS.map(d=>d.candidate);
+const EXAMPLES=[
+  'Move 25,000 USDC from Arbitrum to Base quickly with low fees and stablecoin-specific routing.',
+  'Move 250k USDC from Arbitrum to Base. Prefer native USDC. Avoid wrapped assets. Speed matters, but not at the expense of bridge risk.',
+  'Bridge ETH from mainnet to Arbitrum with canonical safety. Cost is less important than trust assumptions.',
+  'Move assets across chains using the broadest aggregator path with fallback routes and quote comparison.',
+  'Send native BTC value into EVM DeFi without using a centralized exchange or wrapped custodial token.',
+  'Recover and monitor a bridge transfer that may be stuck between source and destination chain.'
+];
+let lastCurl='';
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(v){return String(v||'').replace(/\s+/g,' ').trim().toLowerCase()}
+function renderExamples(){$('examples').innerHTML=EXAMPLES.slice(0,4).map(x=>`<button class="ex" type="button">${esc(x)}</button>`).join('');document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{$('intent').value=b.textContent;routeIntent()})}
+function renderCatalog(){$('catalogGrid').innerHTML=DESTINATIONS.map(d=>`<article class="route-card"><div class="route-code">[${esc(d.code)}]</div><div><div class="route-name">${esc(d.name)}</div></div><div class="route-cat">${esc(d.category)}</div></article>`).join('')}
+function updateCurl(q){const payload={query:q||$('intent').placeholder,candidates:CANDIDATES.slice(0,10)};lastCurl=`curl -X POST "${API}" \
+  -H "Content-Type: application/json" \
+  --data-binary @- <<'JSON'
+${JSON.stringify(payload,null,2)}
+JSON`;$('curlBlock').textContent=lastCurl}
+function matchIndex(text){const n=norm(text);let idx=DESTINATIONS.findIndex(d=>norm(d.candidate)===n);if(idx>=0)return idx;idx=DESTINATIONS.findIndex(d=>n.includes(norm(d.candidate).slice(0,80))||norm(d.candidate).includes(n.slice(0,80)));return idx>=0?idx:0}
+function normalize(data){const raw=Array.isArray(data)?data:(data?.all||data?.top||data?.results||[]);return raw.map((r,i)=>{const text=String(r?.text??r?.candidate??CANDIDATES[i]??'');const score=Number(r?.score??r?.coherence??r?.similarity??0);const idx=matchIndex(text);return {idx,text,score,route:DESTINATIONS[idx]}}).filter(r=>Number.isFinite(r.score)&&r.route)}
+function renderRows(rows,ms){const sorted=[...rows].sort((a,b)=>b.score-a.score);const top=sorted[0];const second=sorted[1];const gap=top&&second?top.score-second.score:0;$('winner').textContent=top?top.route.name:'—';$('score').textContent=top?top.score.toFixed(4):'—';$('gap').textContent=top?gap.toFixed(4):'—';$('latency').textContent=ms+'ms';$('meta').textContent=sorted.length+' candidates';$('rankList').innerHTML=sorted.slice(0,24).map((r,i)=>`<div class="row"><div class="row-num">${String(i+1).padStart(2,'0')}</div><div><div class="row-name">${esc(r.route.name)}</div><div class="row-cat">${esc(r.route.category)} · ${esc(r.route.code)}</div></div><div class="row-score">${r.score.toFixed(4)}</div></div>`).join('')}
+async function routeIntent(){const q=$('intent').value.trim()||$('intent').placeholder;updateCurl(q);$('routeBtn').disabled=true;$('routeBtn').textContent='routing';$('meta').textContent='routing';const t0=performance.now();try{const resp=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,candidates:CANDIDATES})});const data=await resp.json().catch(()=>null);if(!resp.ok)throw new Error(data?.error||data?.message||resp.status);renderRows(normalize(data),Math.round(performance.now()-t0))}catch(e){$('meta').textContent='error';$('rankList').innerHTML=`<div class="row"><div class="row-num">!</div><div><div class="row-name">Route failed</div><div class="row-cat">${esc(e.message)}</div></div><div class="row-score">—</div></div>`}finally{$('routeBtn').disabled=false;$('routeBtn').textContent='route'}}
+$('routeBtn').onclick=routeIntent;$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(lastCurl||$('curlBlock').textContent);$('copyBtn').textContent='copied';setTimeout(()=>$('copyBtn').textContent='copy curl',1200)}catch(e){$('copyBtn').textContent='failed';setTimeout(()=>$('copyBtn').textContent='copy curl',1200)}};
+setupMenuButtons();renderExamples();renderCatalog();updateCurl('');$('intent').value=EXAMPLES[1];routeIntent();
+
+</script>
+</body>
+</html>
